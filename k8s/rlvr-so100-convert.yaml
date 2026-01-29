@@ -1,0 +1,87 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: rlvr-so100-convert-
+  namespace: pgr25florent
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      serviceAccountName: containerroot
+
+      nodeSelector:
+        nvidia.com/gpu.product: "NVIDIA-RTX-A6000"
+
+      volumes:
+      - name: personal-storage
+        persistentVolumeClaim:
+          claimName: pgr25florentvol1claim
+      - name: shared-storage
+        persistentVolumeClaim:
+          claimName: pgr25florent-datasets-claim
+      - name: dshm
+        emptyDir:
+          medium: Memory
+
+      containers:
+      - name: converter
+        image: docker.io/fkgsoftware/rlvr-so100:v1
+        imagePullPolicy: Always
+
+        securityContext:
+          runAsUser: 0
+
+        resources:
+          requests:
+            cpu: "8"
+            memory: "32Gi"
+          limits:
+            cpu: "16"
+            memory: "64Gi"
+
+        volumeMounts:
+        - name: personal-storage
+          mountPath: /data
+        - name: shared-storage
+          mountPath: /mnt/datasets
+          readOnly: true
+        - name: dshm
+          mountPath: /dev/shm
+
+        env:
+        - name: PYTHONUNBUFFERED
+          value: "1"
+
+        command: ["/bin/bash", "-c"]
+        args:
+          - |
+            set -e
+            echo "=== LeRobot to RLVR-World Data Conversion ==="
+            echo "Start time: $(date)"
+
+            INPUT_DIR="/mnt/datasets/letrack/so_track_cube_swap/lerobot_pick_cube_v2_offset"
+            OUTPUT_DIR="/data/rlvr_format/so100_track"
+
+            echo "Input: ${INPUT_DIR}"
+            echo "Output: ${OUTPUT_DIR}"
+
+            cd /opt/rlvr-world
+
+            python scripts/convert_lerobot_to_npz.py \
+              --input-dir "${INPUT_DIR}" \
+              --output-dir "${OUTPUT_DIR}" \
+              --camera scene_camera \
+              --target-height 256 \
+              --target-width 320
+
+            python scripts/validate_npz_data.py --data-dir "${OUTPUT_DIR}"
+
+            python scripts/create_action_ranges_pth.py \
+              --input "${OUTPUT_DIR}/action_ranges.npy" \
+              --output "${OUTPUT_DIR}/so100_action_ranges.pth"
+
+            echo "Conversion complete!"
+            echo "End time: $(date)"
+            ls -la "${OUTPUT_DIR}"
+
+      restartPolicy: Never

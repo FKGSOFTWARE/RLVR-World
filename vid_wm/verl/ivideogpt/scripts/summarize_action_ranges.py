@@ -7,8 +7,8 @@ import torch
 root_path = '/home/NAS/rl_data/frame_action_datasets/fractal20220817_data/'
 files = glob.glob(os.path.join(root_path, '*.npz'))
 
-max_actions = np.ones((13, ), dtype=np.float32) * -1e5
-min_actions = np.ones((13, ), dtype=np.float32) * 1e5
+max_actions = np.ones((7, ), dtype=np.float32) * -1e5
+min_actions = np.ones((7, ), dtype=np.float32) * 1e5
 
 for file in tqdm(files):
     data = np.load(file)

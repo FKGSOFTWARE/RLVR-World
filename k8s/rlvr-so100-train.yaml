@@ -1,0 +1,104 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: rlvr-so100-train-
+  namespace: pgr25florent
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      serviceAccountName: containerroot
+
+      nodeSelector:
+        nvidia.com/gpu.product: "NVIDIA-RTX-A6000"
+
+      volumes:
+      - name: personal-storage
+        persistentVolumeClaim:
+          claimName: pgr25florentvol1claim
+      - name: shared-storage
+        persistentVolumeClaim:
+          claimName: pgr25florent-datasets-claim
+      - name: dshm
+        emptyDir:
+          medium: Memory
+
+      containers:
+      - name: trainer
+        image: docker.io/fkgsoftware/rlvr-so100:v1
+        imagePullPolicy: Always
+
+        securityContext:
+          runAsUser: 0
+
+        resources:
+          requests:
+            cpu: "16"
+            memory: "64Gi"
+            nvidia.com/gpu: "1"
+          limits:
+            cpu: "24"
+            memory: "128Gi"
+            nvidia.com/gpu: "1"
+
+        volumeMounts:
+        - name: personal-storage
+          mountPath: /data
+        - name: shared-storage
+          mountPath: /mnt/datasets
+          readOnly: true
+        - name: dshm
+          mountPath: /dev/shm
+
+        env:
+        - name: WANDB_MODE
+          value: "offline"
+        - name: PYTHONUNBUFFERED
+          value: "1"
+        - name: CUDA_VISIBLE_DEVICES
+          value: "0"
+
+        command: ["/bin/bash", "-c"]
+        args:
+          - |
+            set -e
+            echo "=== RLVR-World Training for SO-100 Track ==="
+            echo "Start time: $(date)"
+            nvidia-smi
+
+            DATA_DIR="/data/rlvr_format/so100_track"
+            OUTPUT_DIR="/data/rlvr_runs/so100_exp_$(date +%Y%m%d_%H%M%S)"
+            ACTION_DIM=7
+            MAX_PROMPT_LENGTH=1309
+            MAX_RESPONSE_LENGTH=610
+
+            echo "Data directory: ${DATA_DIR}"
+            echo "Output directory: ${OUTPUT_DIR}"
+
+            mkdir -p "${OUTPUT_DIR}"
+
+            echo "Available NPZ files:"
+            ls -la "${DATA_DIR}"/*.npz | head -20
+
+            cd /opt/rlvr-world
+
+            python vid_wm/ivideogpt/train_vgpt.py \
+              --data_path "${DATA_DIR}" \
+              --output_dir "${OUTPUT_DIR}" \
+              --action_dim ${ACTION_DIM} \
+              --action_ranges_path "/opt/rlvr-world/configs/so100_action_ranges.pth" \
+              --batch_size 4 \
+              --learning_rate 1e-4 \
+              --max_steps 50000 \
+              --save_steps 5000 \
+              --eval_steps 1000 \
+              --logging_steps 100 \
+              --gradient_accumulation_steps 4 \
+              --max_prompt_length ${MAX_PROMPT_LENGTH} \
+              --max_response_length ${MAX_RESPONSE_LENGTH}
+
+            echo "Training complete!"
+            echo "End time: $(date)"
+            ls -la "${OUTPUT_DIR}"
+
+      restartPolicy: Never

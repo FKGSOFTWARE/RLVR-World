@@ -201,7 +201,7 @@ def parse_args():
     parser.add_argument("--validation_steps", type=int, default=5000)
     parser.add_argument('--skip_first_val', default=False, action='store_true')
     parser.add_argument('--latest_checkpoint_only', default=False, action='store_true')
-    parser.add_argument('--action_dim', default=13, type=int, help='action dimension for the task')
+    parser.add_argument('--action_dim', default=7, type=int, help='action dimension for the task')
     parser.add_argument('--action_bins', default=256, type=int)
     parser.add_argument('--action_ranges_path', default="configs/vgpt/frac_action_ranges.pth")
     parser.add_argument('--embed_no_wd', default=False, action='store_true')

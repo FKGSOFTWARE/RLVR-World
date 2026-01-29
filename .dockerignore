@@ -1,0 +1,31 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.egg-info
+.eggs
+dist
+build
+
+# Data (will be mounted)
+data/
+*.npz
+*.npy
+
+# IDE
+.vscode
+.idea
+*.swp
+
+# Logs
+*.log
+wandb/
+outputs/
+
+# Large files
+*.pth
+!vid_wm/configs/so100_action_ranges.pth

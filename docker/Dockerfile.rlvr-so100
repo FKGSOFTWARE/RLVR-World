@@ -1,0 +1,35 @@
+# RLVR-World for SO-100 Track Robot
+# Based on GR00T finetune image with RLVR-World dependencies
+
+FROM fkgsoftware/groot-finetune:v1
+
+LABEL maintainer="your-email@university.edu"
+LABEL description="RLVR-World training environment for SO-100 Track robot"
+
+WORKDIR /opt/rlvr-world
+
+# Install RLVR-World Python dependencies
+RUN pip install --no-cache-dir \
+    verl \
+    hydra-core \
+    omegaconf \
+    wandb \
+    scipy \
+    opencv-python-headless \
+    pyarrow \
+    pandas \
+    tqdm
+
+# Copy RLVR-World code
+COPY . /opt/rlvr-world/
+
+# Copy action ranges to known location
+COPY vid_wm/configs/so100_action_ranges.pth /opt/rlvr-world/configs/
+
+# Make scripts executable
+RUN chmod +x scripts/*.sh
+
+# Set Python path
+ENV PYTHONPATH="/opt/rlvr-world:${PYTHONPATH}"
+
+CMD ["bash"]

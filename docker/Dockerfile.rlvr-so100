@@ -23,9 +23,6 @@ RUN pip install --no-cache-dir \
 # Copy RLVR-World code
 COPY . /opt/rlvr-world/
 
-# Copy action ranges to known location
-COPY vid_wm/configs/so100_action_ranges.pth /opt/rlvr-world/configs/
-
 # Make scripts executable
 RUN chmod +x scripts/*.sh
 
